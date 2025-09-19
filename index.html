@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>Semi-pro Weather App</title>
+  <style>
+    /* Simple modern styling */
+    :root{
+      --bg:#0b1220; --card:#0f1724; --muted:#9aa4b2; --accent:#60a5fa;
+      --glass: rgba(255,255,255,0.03);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%; margin:0; background: linear-gradient(180deg,#071026 0%, #0b1220 100%); color:#e6eef8;}
+    .app{
+      max-width:980px; margin:36px auto; padding:20px; display:grid; gap:20px;
+      grid-template-columns: 1fr 360px;
+    }
+    @media (max-width:880px){ .app{grid-template-columns: 1fr; padding:16px} .right {order:2} }
+    .card{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01)); border-radius:12px; padding:18px; box-shadow: 0 6px 24px rgba(2,6,23,0.6); border:1px solid rgba(255,255,255,0.03);}
+    header{display:flex; align-items:center; justify-content:space-between; gap:12px}
+    h1{font-size:20px; margin:0}
+    .controls{display:flex; gap:8px; align-items:center}
+    input[type="search"]{background:var(--glass); border:1px solid rgba(255,255,255,0.03); color:inherit; padding:10px 12px; border-radius:10px; min-width:220px}
+    button{background:var(--accent); color:#07203a; border:none; padding:10px 12px; border-radius:10px; font-weight:600; cursor:pointer}
+    button.ghost{background:transparent; color:var(--muted); border:1px solid rgba(255,255,255,0.03)}
+    .row{display:flex; gap:12px; align-items:center}
+    .current{display:flex; gap:20px; align-items:center}
+    .temp{font-size:56px; font-weight:700; line-height:1; margin:0}
+    .meta{color:var(--muted); font-size:14px}
+    .small{font-size:13px; color:var(--muted)}
+    .icon{width:120px; height:120px; display:flex; align-items:center; justify-content:center;}
+    .forecast{display:flex; gap:10px; margin-top:12px; flex-wrap:wrap}
+    .day{flex:1 1 100px; background:linear-gradient(180deg, rgba(255,255,255,0.01), transparent); padding:12px; border-radius:10px; text-align:center}
+    .recent{display:flex; flex-direction:column; gap:8px; margin-top:12px}
+    .recent button{background:transparent; border:1px dashed rgba(255,255,255,0.03); padding:8px; border-radius:8px; color:var(--muted); text-align:left}
+    .status{font-size:14px; color:var(--muted); margin-top:8px}
+    .loading{display:inline-block; width:18px; height:18px; border-radius:50%; border:3px solid rgba(255,255,255,0.08); border-top-color:var(--accent); animation:spin .9s linear infinite; vertical-align:middle}
+    @keyframes spin{to{transform:rotate(360deg)}}
+    footer{color:var(--muted); font-size:13px; text-align:center; margin-top:12px}
+    .right{display:flex; flex-direction:column; gap:12px}
+    .muted{color:var(--muted)}
+    .units-toggle{display:flex; gap:6px; align-items:center; background:var(--glass); padding:6px; border-radius:8px}
+    .units-toggle button{background:transparent; color:var(--muted); border:none; padding:6px 8px; border-radius:6px; cursor:pointer}
+    .units-toggle button.active{background:rgba(255,255,255,0.04); color:#fff}
+    .error{color:#ffb4b4; background: rgba(255, 30, 30, 0.04); padding:8px 10px; border-radius:8px; border:1px solid rgba(255,30,30,0.08)}
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="card">
+      <header>
+        <h1>Weather — Semi-Pro App</h1>
+        <div class="controls">
+          <div class="units-toggle" role="tablist" aria-label="Units">
+            <button id="c-btn" class="active">°C</button>
+            <button id="f-btn">°F</button>
+          </div>
+          <button id="geoBtn" class="ghost" title="Use device location">Use my location</button>
+        </div>
+      </header>
+
+      <section style="margin-top:12px">
+        <form id="searchForm" style="display:flex; gap:8px; align-items:center" onsubmit="return false;">
+          <input id="q" type="search" placeholder="City name (e.g. Lagos, London)" autocomplete="off" required />
+          <button id="searchBtn" type="submit">Search</button>
+        </form>
+
+        <div id="status" class="status muted">Search a city or use geolocation.</div>
+
+        <div id="resultArea" style="margin-top:14px; display:none;">
+          <div class="current">
+            <div>
+              <div style="display:flex; align-items:center; gap:12px">
+                <div>
+                  <div id="city" style="font-size:18px;font-weight:700"></div>
+                  <div id="desc" class="small muted"></div>
+                </div>
+                <div class="meta" id="time"></div>
+              </div>
+
+              <div style="display:flex; gap:20px; align-items:center; margin-top:12px">
+                <div>
+                  <div class="temp" id="temp">--°</div>
+                  <div class="small muted" id="feels">Feels like: --</div>
+                </div>
+
+                <div class="icon" id="iconWrap">
+                  <!-- icon goes here -->
+                </div>
+              </div>
+            </div>
+
+            <div style="margin-left:auto; min-width:160px; text-align:right">
+              <div class="small muted" id="more">Humidity: -- • Wind: --</div>
+              <div style="margin-top:10px" id="sun">Sunrise: -- • Sunset: --</div>
+            </div>
+          </div>
+
+          <div class="forecast" id="forecast"></div>
+        </div>
+      </section>
+
+      <footer>
+        Built with OpenWeatherMap API. Replace <code>YOUR_API_KEY</code> in the JS. Suggestions: try "New York", "Lagos", or "Tokyo".
+      </footer>
+    </div>
+
+    <aside class="right">
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center">
+          <strong>Recent searches</strong>
+          <button id="clearRecent" class="ghost">Clear</button>
+        </div>
